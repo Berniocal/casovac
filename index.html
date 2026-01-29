@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Časovač</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:#0b1220;color:#e8eefc}
+  button,input{font:inherit}
+
+  /* ===== SETUP ===== */
+  #setup{
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+  }
+  .card{
+    background:#121a2c;
+    padding:22px;
+    border-radius:18px;
+    width:min(520px,100%);
+    box-shadow:0 10px 30px rgba(0,0,0,.4);
+  }
+  h1{margin:0 0 18px;font-size:28px}
+  label{display:block;margin-bottom:6px;color:#9fb0d6;font-weight:600}
+  input[type="text"]{
+    width:100%;
+    padding:14px;
+    border-radius:12px;
+    border:1px solid rgba(255,255,255,.2);
+    background:#0003;
+    color:white;
+    outline:none;
+  }
+  .btn{
+    width:100%;
+    margin-top:14px;
+    padding:14px;
+    border-radius:12px;
+    border:0;
+    background:#2a5cff;
+    color:white;
+    font-weight:800;
+    cursor:pointer;
+  }
+  .hint{
+    margin-top:12px;
+    color:#9fb0d6;
+    font-size:13px;
+    line-height:1.35;
+  }
+
+  /* ===== TIMER ===== */
+  #timer{
+    position:fixed;
+    inset:0;
+    display:none;
+    background:#000;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action:manipulation;
+  }
+
+  #topbar{
+    position:absolute;
+    top:12px; left:12px; right:12px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    z-index:10;
+  }
+
+  .ctrlBtn{
+    width:54px;
+    height:54px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,.3);
+    background:rgba(15,23,41,.82);
+    color:#fff;
+    font-weight:900;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:22px;
+    box-shadow:0 8px 20px rgba(0,0,0,.35);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    flex:0 0 auto;
+  }
+  .ctrlBtn.paused{ background:#2a5cff; border-color: rgba(255,255,255,.22); }
+
+  .timeBox{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:0 14px;
+    height:54px;
+    border-radius:14px;
+    border:1px solid rgba(255,255,255,.22);
+    background:rgba(15,23,41,.55);
+    color:#e8eefc;
+    font-weight:900;
+    letter-spacing:.5px;
+    box-shadow:0 8px 20px rgba(0,0,0,.25);
+  }
+  .timeBox button{
+    all:unset;
+    cursor:pointer;
+  }
+  .timeEdit{
+    width:120px;
+    max-width:40vw;
+    height:38px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,.26);
+    background:rgba(0,0,0,.28);
+    color:#fff;
+    padding:0 10px;
+    outline:none;
+    text-align:center;
+    font-weight:900;
+    letter-spacing:.5px;
+  }
+
+  #center{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .ringWrap{
+    width:min(78vmin, 520px);
+    height:min(78vmin, 520px);
+    position:relative;
+  }
+
+  svg{width:100%;height:100%;display:block}
+  .track{stroke:rgba(255,255,255,.14)}
+  .progress{stroke:#2a5cff; transition: stroke-dashoffset 0.06s linear}
+  .fill{fill:rgba(0,0,0,0)}
+  #timer.ended .fill{fill:rgba(255,0,0,.28)}
+  #timer.ended .progress{stroke:#2a5cff} /* keep blue rim */
+
+  .timeText{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:min(14vmin, 86px);
+    font-weight:950;
+    font-variant-numeric: tabular-nums;
+    letter-spacing:1px;
+    color:#fff;
+    text-shadow:0 6px 30px rgba(0,0,0,.6);
+    pointer-events:none;
+  }
+
+  .subNote{
+    position:absolute;
+    left:0; right:0;
+    bottom:14px;
+    text-align:center;
+    color:rgba(255,255,255,.72);
+    font-size:13px;
+    pointer-events:none;
+    padding:0 16px;
+  }
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup">
+  <div class="card">
+    <h1>Časovač</h1>
+    <label for="mmss">Čas (min:sec)</label>
+    <input id="mmss" type="text" value="2:30" inputmode="numeric" placeholder="např. 2:30 nebo 00:45">
+    <button class="btn" id="startBtn">Start</button>
+    <div class="hint">
+      Na časovači: dotek obrazovky <b>resetuje</b> odpočet od začátku. Po vypršení začne pípat; dotyk pípání zastaví a zresetuje.
+      Tlačítko <b>Zpět</b> vrátí na úvodní stránku.
+    </div>
+  </div>
+</div>
+
+<!-- TIMER -->
+<div id="timer" aria-hidden="true">
+  <div id="topbar">
+    <button id="pauseBtn" class="ctrlBtn" type="button" aria-label="Pauza / Play">⏸</button>
+
+    <div class="timeBox" id="timeBox" title="Klikni pro změnu času">
+      <button id="timeBoxBtn" type="button" aria-label="Změnit čas">02:30</button>
+    </div>
+  </div>
+
+  <div id="center">
+    <div class="ringWrap">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <!-- fill -->
+        <circle class="fill" cx="100" cy="100" r="84"></circle>
+        <!-- track -->
+        <circle class="track" cx="100" cy="100" r="84"
+                stroke-width="14" fill="none"></circle>
+        <!-- progress -->
+        <circle id="progressCircle" class="progress" cx="100" cy="100" r="84"
+                stroke-width="14" fill="none" stroke-linecap="round"
+                transform="rotate(-90 100 100)"></circle>
+      </svg>
+      <div id="timeText" class="timeText">02:30</div>
+    </div>
+  </div>
+
+  <div class="subNote">Dotyk kdekoliv: reset odpočtu • ⏸ pauza / ▶ pokračovat • Klik na čas nahoře: změna</div>
+</div>
+
+<script>
+(() => {
+  const setup = document.getElementById('setup');
+  const timer = document.getElementById('timer');
+  const mmss = document.getElementById('mmss');
+  const startBtn = document.getElementById('startBtn');
+
+  const pauseBtn = document.getElementById('pauseBtn');
+  const timeBox = document.getElementById('timeBox');
+  const timeBoxBtn = document.getElementById('timeBoxBtn');
+  const timeText = document.getElementById('timeText');
+
+  const progressCircle = document.getElementById('progressCircle');
+
+  // ring geometry
+  const R = 84;
+  const C = 2 * Math.PI * R;
+  progressCircle.style.strokeDasharray = String(C);
+  progressCircle.style.strokeDashoffset = String(C); // start at 0 progress (no blue)
+
+  let durationMs = 150000;    // default 2:30
+  let remainingMs = durationMs;
+
+  let running = false;
+  let paused = false;
+  let ended = false;
+
+  let lastTs = 0;
+  let raf = 0;
+
+  // beep
+  let audioCtx = null;
+  let beepTimer = null;
+
+  function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+
+  function parseMMSS(s){
+    s = (s || '').trim();
+    if (!s) return null;
+
+    // allow "150" as seconds? (not requested) -> keep strict: require :
+    if (s.includes(':')){
+      const parts = s.split(':');
+      if (parts.length !== 2) return null;
+      const m = Number(parts[0]);
+      const sec = Number(parts[1]);
+      if (!Number.isFinite(m) || !Number.isFinite(sec)) return null;
+      if (m < 0 || sec < 0 || sec >= 60) return null;
+      return (Math.floor(m) * 60 + Math.floor(sec)) * 1000;
+    }
+
+    return null;
+  }
+
+  function fmtMMSS(ms){
+    ms = Math.max(0, Math.floor(ms));
+    const totalSec = Math.floor(ms / 1000);
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  }
+
+  function render(){
+    timeText.textContent = fmtMMSS(remainingMs);
+    timeBoxBtn.textContent = fmtMMSS(durationMs);
+
+    const progress = durationMs > 0 ? clamp((durationMs - remainingMs) / durationMs, 0, 1) : 1;
+    const dashoffset = C * (1 - progress); // grows from 0 -> full
+    progressCircle.style.strokeDashoffset = String(dashoffset);
+  }
+
+  function setPauseIcon(){
+    if (paused){
+      pauseBtn.textContent = '▶';
+      pauseBtn.classList.add('paused');
+    } else {
+      pauseBtn.textContent = '⏸';
+      pauseBtn.classList.remove('paused');
+    }
+  }
+
+  function ensureAudio(){
+    if (!audioCtx){
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+  }
+
+  function beepOnce(){
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'sine';
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.25, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start(now);
+    o.stop(now + 0.2);
+  }
+
+  function startBeeping(){
+    stopBeeping();
+    try { beepOnce(); } catch(e){}
+    beepTimer = setInterval(() => {
+      try { beepOnce(); } catch(e){}
+    }, 380);
+  }
+
+  function stopBeeping(){
+    if (beepTimer){
+      clearInterval(beepTimer);
+      beepTimer = null;
+    }
+  }
+
+  function endTimer(){
+    ended = true;
+    running = false;
+    paused = false;
+    remainingMs = 0;
+    timer.classList.add('ended');
+    setPauseIcon();
+    render();
+    startBeeping();
+  }
+
+  function resetAndRun(){
+    stopBeeping();
+    ended = false;
+    timer.classList.remove('ended');
+    remainingMs = durationMs;
+    paused = false;
+    running = true;
+    lastTs = performance.now();
+    setPauseIcon();
+    render();
+  }
+
+  function pauseToggle(){
+    if (ended) return;
+    if (!running && !paused){
+      // not started yet -> start immediately
+      resetAndRun();
+      return;
+    }
+    paused = !paused;
+    if (!paused){
+      // resume
+      running = true;
+      lastTs = performance.now();
+    } else {
+      running = false;
+    }
+    setPauseIcon();
+  }
+
+  function tick(ts){
+    if (ended){
+      raf = requestAnimationFrame(tick);
+      return;
+    }
+    if (!running){
+      lastTs = ts;
+      raf = requestAnimationFrame(tick);
+      return;
+    }
+
+    const dt = ts - lastTs;
+    lastTs = ts;
+
+    remainingMs -= dt;
+    if (remainingMs <= 0){
+      endTimer();
+      raf = requestAnimationFrame(tick);
+      return;
+    }
+
+    render();
+    raf = requestAnimationFrame(tick);
+  }
+
+  function showSetup(){
+    cancelAnimationFrame(raf);
+    stopBeeping();
+
+    timer.style.display = 'none';
+    timer.setAttribute('aria-hidden','true');
+    setup.style.display = 'flex';
+
+    running = false;
+    paused = false;
+    ended = false;
+    timer.classList.remove('ended');
+    setPauseIcon();
+  }
+
+  function showTimer(){
+    setup.style.display = 'none';
+    timer.style.display = 'block';
+    timer.setAttribute('aria-hidden','false');
+  }
+
+  // ---- Editable time box ----
+  let editing = false;
+  function beginEdit(){
+    if (editing) return;
+    editing = true;
+
+    const current = fmtMMSS(durationMs);
+    const inp = document.createElement('input');
+    inp.className = 'timeEdit';
+    inp.type = 'text';
+    inp.value = current;
+    inp.inputMode = 'numeric';
+    inp.setAttribute('aria-label','Změnit čas min:sec');
+
+    // replace button with input
+    timeBox.innerHTML = '';
+    timeBox.appendChild(inp);
+    inp.focus();
+    inp.select();
+
+    const commit = () => {
+      const ms = parseMMSS(inp.value);
+      if (ms != null && ms > 0){
+        durationMs = ms;
+        remainingMs = ms;
+        ended = false;
+        timer.classList.remove('ended');
+        stopBeeping();
+        running = false;
+        paused = false;
+        setPauseIcon();
+        render();
+      }
+      // restore view
+      editing = false;
+      timeBox.innerHTML = '';
+      timeBox.appendChild(timeBoxBtn);
+      timeBoxBtn.textContent = fmtMMSS(durationMs);
+    };
+
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter'){ commit(); }
+      if (e.key === 'Escape'){ commit(); }
+    });
+    inp.addEventListener('blur', commit);
+  }
+
+  timeBoxBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    beginEdit();
+  });
+
+  // ---- Start ----
+  startBtn.addEventListener('click', () => {
+    const ms = parseMMSS(mmss.value);
+    if (ms == null || ms <= 0){
+      // fallback: keep previous duration, but normalize input to it
+      mmss.value = fmtMMSS(durationMs);
+    } else {
+      durationMs = ms;
+      remainingMs = ms;
+    }
+
+    // navigation
+    history.pushState({screen:'timer'}, '');
+    showTimer();
+
+    stopBeeping();
+    timer.classList.remove('ended');
+    ended = false;
+    paused = false;
+    running = true;
+    lastTs = performance.now();
+    setPauseIcon();
+    render();
+
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(tick);
+  });
+
+  // ---- Touch anywhere to reset (including when ended) ----
+  timer.addEventListener('pointerdown', (e) => {
+    // ignore touches on top controls / input
+    if (e.target === pauseBtn || e.target.closest('#topbar')) return;
+    if (editing) return;
+    resetAndRun();
+  }, {passive:true});
+
+  // ---- Pause / Play ----
+  pauseBtn.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    if (editing) return;
+    pauseToggle();
+  });
+
+  // ---- Back button behavior ----
+  history.replaceState({screen:'setup'}, '');
+
+  window.addEventListener('popstate', () => {
+    showSetup();
+    history.replaceState({screen:'setup'}, '');
+  });
+
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // init
+  // set defaults to 2:30
+  durationMs = parseMMSS(mmss.value) ?? 150000;
+  remainingMs = durationMs;
+  setPauseIcon();
+  render();
+  showSetup();
+})();
+</script>
+
+</body>
+</html>
