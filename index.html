@@ -26,7 +26,8 @@
   }
   h1{margin:0 0 18px;font-size:28px}
   label{display:block;margin-bottom:6px;color:#9fb0d6;font-weight:600}
-  input[type="text"]{
+
+  .timePickBtn{
     width:100%;
     padding:14px;
     border-radius:12px;
@@ -34,7 +35,12 @@
     background:#0003;
     color:white;
     outline:none;
+    text-align:center;
+    font-weight:900;
+    letter-spacing:.6px;
+    cursor:pointer;
   }
+
   .btn{
     width:100%;
     margin-top:14px;
@@ -112,20 +118,6 @@
     all:unset;
     cursor:pointer;
   }
-  .timeEdit{
-    width:120px;
-    max-width:40vw;
-    height:38px;
-    border-radius:10px;
-    border:1px solid rgba(255,255,255,.26);
-    background:rgba(0,0,0,.28);
-    color:#fff;
-    padding:0 10px;
-    outline:none;
-    text-align:center;
-    font-weight:900;
-    letter-spacing:.5px;
-  }
 
   #center{
     position:absolute;
@@ -146,7 +138,7 @@
   .progress{stroke:#2a5cff; transition: stroke-dashoffset 0.06s linear}
   .fill{fill:rgba(0,0,0,0)}
   #timer.ended .fill{fill:rgba(255,0,0,.28)}
-  #timer.ended .progress{stroke:#2a5cff} /* keep blue rim */
+  #timer.ended .progress{stroke:#2a5cff}
 
   .timeText{
     position:absolute;
@@ -173,6 +165,140 @@
     pointer-events:none;
     padding:0 16px;
   }
+
+  /* ===== TIME PICKER MODAL ===== */
+  #picker{
+    position:fixed;
+    inset:0;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:18px;
+    z-index:50;
+    background:rgba(0,0,0,.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .pickerCard{
+    width:min(560px, 100%);
+    background:#0f1729;
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:18px;
+    box-shadow:0 20px 60px rgba(0,0,0,.6);
+    overflow:hidden;
+  }
+  .pickerHead{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 16px;
+    background:rgba(255,255,255,.03);
+    border-bottom:1px solid rgba(255,255,255,.10);
+  }
+  .pickerTitle{
+    font-weight:900;
+    letter-spacing:.4px;
+  }
+  .pickerActions{
+    display:flex;
+    gap:10px;
+  }
+  .pBtn{
+    border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.06);
+    color:#fff;
+    border-radius:12px;
+    padding:10px 12px;
+    font-weight:900;
+    cursor:pointer;
+  }
+  .pBtn.ok{
+    background:#2a5cff;
+    border-color: rgba(255,255,255,.15);
+  }
+
+  .pickerBody{
+    padding:16px;
+  }
+
+  /* typing row (colon fixed) */
+  .typeRow{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .numIn{
+    width:120px;
+    max-width:40vw;
+    height:48px;
+    border-radius:14px;
+    border:1px solid rgba(255,255,255,.18);
+    background:rgba(0,0,0,.25);
+    color:#fff;
+    text-align:center;
+    font-weight:950;
+    letter-spacing:.8px;
+    outline:none;
+    font-size:22px;
+  }
+  .colonFixed{
+    font-weight:950;
+    font-size:26px;
+    opacity:.95;
+    width:18px;
+    text-align:center;
+    user-select:none;
+  }
+
+  /* wheels */
+  .wheels{
+    display:grid;
+    grid-template-columns: 1fr 40px 1fr;
+    gap:0;
+    align-items:center;
+    justify-items:center;
+    margin-top:8px;
+  }
+  .wheel{
+    width:100%;
+    max-width:240px;
+    height:240px;
+    border-radius:16px;
+    border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.04);
+    overflow:auto;
+    scroll-snap-type:y mandatory;
+    scrollbar-width:none;
+  }
+  .wheel::-webkit-scrollbar{width:0;height:0}
+  .wheelInner{
+    padding:84px 0; /* creates center line zone */
+  }
+  .opt{
+    height:48px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    scroll-snap-align:center;
+    font-weight:900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing:.6px;
+    color:rgba(255,255,255,.65);
+    font-size:22px;
+  }
+  .opt.active{
+    color:#fff;
+    text-shadow:0 8px 30px rgba(0,0,0,.6);
+  }
+  .wheelHint{
+    margin-top:10px;
+    text-align:center;
+    color:rgba(255,255,255,.70);
+    font-size:12.5px;
+    line-height:1.35;
+  }
 </style>
 </head>
 <body>
@@ -181,8 +307,9 @@
 <div id="setup">
   <div class="card">
     <h1>Časovač</h1>
-    <label for="mmss">Čas (min:sec)</label>
-    <input id="mmss" type="text" value="2:30" inputmode="numeric" placeholder="např. 2:30 nebo 00:45">
+    <label>Čas (min:sec)</label>
+    <button class="timePickBtn" id="setupTimeBtn" type="button" aria-label="Nastavit čas">02:30</button>
+
     <button class="btn" id="startBtn">Start</button>
     <div class="hint">
       Na časovači: dotek obrazovky <b>resetuje</b> odpočet od začátku. Po vypršení začne pípat; dotyk pípání zastaví a zresetuje.
@@ -204,12 +331,8 @@
   <div id="center">
     <div class="ringWrap">
       <svg viewBox="0 0 200 200" aria-hidden="true">
-        <!-- fill -->
         <circle class="fill" cx="100" cy="100" r="84"></circle>
-        <!-- track -->
-        <circle class="track" cx="100" cy="100" r="84"
-                stroke-width="14" fill="none"></circle>
-        <!-- progress -->
+        <circle class="track" cx="100" cy="100" r="84" stroke-width="14" fill="none"></circle>
         <circle id="progressCircle" class="progress" cx="100" cy="100" r="84"
                 stroke-width="14" fill="none" stroke-linecap="round"
                 transform="rotate(-90 100 100)"></circle>
@@ -221,27 +344,70 @@
   <div class="subNote">Dotyk kdekoliv: reset odpočtu • ⏸ pauza / ▶ pokračovat • Klik na čas nahoře: změna</div>
 </div>
 
+<!-- TIME PICKER MODAL -->
+<div id="picker" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="pickerCard">
+    <div class="pickerHead">
+      <div class="pickerTitle">Nastavit čas</div>
+      <div class="pickerActions">
+        <button class="pBtn" id="pickerCancel" type="button">Zrušit</button>
+        <button class="pBtn ok" id="pickerOk" type="button">OK</button>
+      </div>
+    </div>
+
+    <div class="pickerBody">
+      <!-- typing: colon is fixed element -->
+      <div class="typeRow" aria-label="Zadat čas">
+        <input id="pickMin" class="numIn" type="number" min="0" max="999" step="1" inputmode="numeric" placeholder="min">
+        <div class="colonFixed">:</div>
+        <input id="pickSec" class="numIn" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="sec">
+      </div>
+
+      <div class="wheels" aria-hidden="false">
+        <div class="wheel" id="wheelMin"><div class="wheelInner" id="wheelMinInner"></div></div>
+        <div class="colonFixed" style="opacity:.75">:</div>
+        <div class="wheel" id="wheelSec"><div class="wheelInner" id="wheelSecInner"></div></div>
+      </div>
+
+      <div class="wheelHint">
+        Můžeš <b>psát</b> minuty/sekundy nahoře, nebo čas <b>rolovat</b> v kolečkách.
+        Dvojtečka je napevno.
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 (() => {
   const setup = document.getElementById('setup');
   const timer = document.getElementById('timer');
-  const mmss = document.getElementById('mmss');
+
+  const setupTimeBtn = document.getElementById('setupTimeBtn');
   const startBtn = document.getElementById('startBtn');
 
   const pauseBtn = document.getElementById('pauseBtn');
-  const timeBox = document.getElementById('timeBox');
   const timeBoxBtn = document.getElementById('timeBoxBtn');
   const timeText = document.getElementById('timeText');
-
   const progressCircle = document.getElementById('progressCircle');
+
+  // picker
+  const picker = document.getElementById('picker');
+  const pickerOk = document.getElementById('pickerOk');
+  const pickerCancel = document.getElementById('pickerCancel');
+  const pickMin = document.getElementById('pickMin');
+  const pickSec = document.getElementById('pickSec');
+  const wheelMin = document.getElementById('wheelMin');
+  const wheelSec = document.getElementById('wheelSec');
+  const wheelMinInner = document.getElementById('wheelMinInner');
+  const wheelSecInner = document.getElementById('wheelSecInner');
 
   // ring geometry
   const R = 84;
   const C = 2 * Math.PI * R;
   progressCircle.style.strokeDasharray = String(C);
-  progressCircle.style.strokeDashoffset = String(C); // start at 0 progress (no blue)
+  progressCircle.style.strokeDashoffset = String(C);
 
-  let durationMs = 150000;    // default 2:30
+  let durationMs = 150000; // default 2:30
   let remainingMs = durationMs;
 
   let running = false;
@@ -255,40 +421,39 @@
   let audioCtx = null;
   let beepTimer = null;
 
+  // picker state
+  let pickerOpenFor = 'setup'; // 'setup' | 'timer'
+  let draftMin = 2;
+  let draftSec = 30;
+
   function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
 
-  function parseMMSS(s){
-    s = (s || '').trim();
-    if (!s) return null;
-
-    // allow "150" as seconds? (not requested) -> keep strict: require :
-    if (s.includes(':')){
-      const parts = s.split(':');
-      if (parts.length !== 2) return null;
-      const m = Number(parts[0]);
-      const sec = Number(parts[1]);
-      if (!Number.isFinite(m) || !Number.isFinite(sec)) return null;
-      if (m < 0 || sec < 0 || sec >= 60) return null;
-      return (Math.floor(m) * 60 + Math.floor(sec)) * 1000;
-    }
-
-    return null;
-  }
-
-  function fmtMMSS(ms){
+  function msToParts(ms){
     ms = Math.max(0, Math.floor(ms));
     const totalSec = Math.floor(ms / 1000);
     const m = Math.floor(totalSec / 60);
     const s = totalSec % 60;
+    return {m, s};
+  }
+
+  function partsToMs(m, s){
+    m = Math.max(0, Math.floor(Number(m) || 0));
+    s = clamp(Math.floor(Number(s) || 0), 0, 59);
+    return (m * 60 + s) * 1000;
+  }
+
+  function fmtMMSS(ms){
+    const {m,s} = msToParts(ms);
     return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
   }
 
   function render(){
     timeText.textContent = fmtMMSS(remainingMs);
     timeBoxBtn.textContent = fmtMMSS(durationMs);
+    setupTimeBtn.textContent = fmtMMSS(durationMs);
 
     const progress = durationMs > 0 ? clamp((durationMs - remainingMs) / durationMs, 0, 1) : 1;
-    const dashoffset = C * (1 - progress); // grows from 0 -> full
+    const dashoffset = C * (1 - progress);
     progressCircle.style.strokeDashoffset = String(dashoffset);
   }
 
@@ -365,13 +530,11 @@
   function pauseToggle(){
     if (ended) return;
     if (!running && !paused){
-      // not started yet -> start immediately
       resetAndRun();
       return;
     }
     paused = !paused;
     if (!paused){
-      // resume
       running = true;
       lastTs = performance.now();
     } else {
@@ -418,6 +581,7 @@
     ended = false;
     timer.classList.remove('ended');
     setPauseIcon();
+    render();
   }
 
   function showTimer(){
@@ -426,70 +590,174 @@
     timer.setAttribute('aria-hidden','false');
   }
 
-  // ---- Editable time box ----
-  let editing = false;
-  function beginEdit(){
-    if (editing) return;
-    editing = true;
-
-    const current = fmtMMSS(durationMs);
-    const inp = document.createElement('input');
-    inp.className = 'timeEdit';
-    inp.type = 'text';
-    inp.value = current;
-    inp.inputMode = 'numeric';
-    inp.setAttribute('aria-label','Změnit čas min:sec');
-
-    // replace button with input
-    timeBox.innerHTML = '';
-    timeBox.appendChild(inp);
-    inp.focus();
-    inp.select();
-
-    const commit = () => {
-      const ms = parseMMSS(inp.value);
-      if (ms != null && ms > 0){
-        durationMs = ms;
-        remainingMs = ms;
-        ended = false;
-        timer.classList.remove('ended');
-        stopBeeping();
-        running = false;
-        paused = false;
-        setPauseIcon();
-        render();
-      }
-      // restore view
-      editing = false;
-      timeBox.innerHTML = '';
-      timeBox.appendChild(timeBoxBtn);
-      timeBoxBtn.textContent = fmtMMSS(durationMs);
-    };
-
-    inp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter'){ commit(); }
-      if (e.key === 'Escape'){ commit(); }
-    });
-    inp.addEventListener('blur', commit);
+  // ====== Wheel picker helpers ======
+  function buildWheel(innerEl, count, pad2){
+    innerEl.innerHTML = '';
+    for (let i=0;i<count;i++){
+      const d = document.createElement('div');
+      d.className = 'opt';
+      d.textContent = pad2 ? String(i).padStart(2,'0') : String(i);
+      d.dataset.val = String(i);
+      innerEl.appendChild(d);
+    }
   }
 
-  timeBoxBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    beginEdit();
+  buildWheel(wheelMinInner, 1000, false); // minutes 0..999
+  buildWheel(wheelSecInner, 60, true);    // seconds 0..59
+
+  function wheelScrollToValue(wheelEl, value){
+    const opts = wheelEl.querySelectorAll('.opt');
+    value = clamp(value, 0, opts.length-1);
+    const opt = opts[value];
+    if (!opt) return;
+    // center line is around middle of wheel: scroll to align opt center
+    const wheelRect = wheelEl.getBoundingClientRect();
+    const optRect = opt.getBoundingClientRect();
+    const delta = (optRect.top + optRect.height/2) - (wheelRect.top + wheelRect.height/2);
+    wheelEl.scrollTop += delta;
+  }
+
+  function getCenteredValue(wheelEl){
+    const wheelRect = wheelEl.getBoundingClientRect();
+    const centerY = wheelRect.top + wheelRect.height/2;
+
+    let best = null;
+    let bestDist = Infinity;
+    wheelEl.querySelectorAll('.opt').forEach(opt => {
+      const r = opt.getBoundingClientRect();
+      const y = r.top + r.height/2;
+      const dist = Math.abs(y - centerY);
+      if (dist < bestDist){
+        bestDist = dist;
+        best = opt;
+      }
+    });
+
+    const v = best ? Number(best.dataset.val) : 0;
+    return {v, best};
+  }
+
+  function markActive(wheelEl){
+    const {best} = getCenteredValue(wheelEl);
+    wheelEl.querySelectorAll('.opt').forEach(o => o.classList.remove('active'));
+    if (best) best.classList.add('active');
+  }
+
+  function syncDraftFromWheels(){
+    const a = getCenteredValue(wheelMin).v;
+    const b = getCenteredValue(wheelSec).v;
+    draftMin = a;
+    draftSec = b;
+    pickMin.value = String(draftMin);
+    pickSec.value = String(draftSec).padStart(2,'0');
+    markActive(wheelMin);
+    markActive(wheelSec);
+  }
+
+  function syncWheelsFromDraft(){
+    wheelScrollToValue(wheelMin, draftMin);
+    wheelScrollToValue(wheelSec, draftSec);
+    // after scroll settle, mark active
+    requestAnimationFrame(() => { markActive(wheelMin); markActive(wheelSec); });
+  }
+
+  let wheelMinSnapT = null;
+  let wheelSecSnapT = null;
+
+  function onWheelScroll(which){
+    if (which === 'min'){
+      if (wheelMinSnapT) clearTimeout(wheelMinSnapT);
+      markActive(wheelMin);
+      wheelMinSnapT = setTimeout(() => syncDraftFromWheels(), 90);
+    } else {
+      if (wheelSecSnapT) clearTimeout(wheelSecSnapT);
+      markActive(wheelSec);
+      wheelSecSnapT = setTimeout(() => syncDraftFromWheels(), 90);
+    }
+  }
+
+  wheelMin.addEventListener('scroll', () => onWheelScroll('min'), {passive:true});
+  wheelSec.addEventListener('scroll', () => onWheelScroll('sec'), {passive:true});
+
+  // typing -> update wheels (colon is outside, so it cannot be deleted)
+  function sanitizeInputs(){
+    let m = Math.max(0, Math.floor(Number(pickMin.value || 0)));
+    let s = Math.floor(Number(pickSec.value || 0));
+    s = clamp(s, 0, 59);
+    draftMin = m;
+    draftSec = s;
+    pickMin.value = String(draftMin);
+    pickSec.value = String(draftSec).padStart(2,'0');
+    syncWheelsFromDraft();
+  }
+
+  pickMin.addEventListener('input', sanitizeInputs);
+  pickSec.addEventListener('input', sanitizeInputs);
+  pickSec.addEventListener('blur', () => {
+    // pad to 2 digits on blur
+    pickSec.value = String(clamp(Math.floor(Number(pickSec.value || 0)),0,59)).padStart(2,'0');
   });
+
+  // open/close picker
+  function openPicker(forWhere){
+    pickerOpenFor = forWhere;
+    const {m,s} = msToParts(durationMs);
+    draftMin = m;
+    draftSec = s;
+
+    pickMin.value = String(draftMin);
+    pickSec.value = String(draftSec).padStart(2,'0');
+
+    picker.style.display = 'flex';
+    picker.setAttribute('aria-hidden','false');
+
+    // ensure wheels are positioned
+    requestAnimationFrame(() => {
+      syncWheelsFromDraft();
+      markActive(wheelMin);
+      markActive(wheelSec);
+    });
+  }
+
+  function closePicker(){
+    picker.style.display = 'none';
+    picker.setAttribute('aria-hidden','true');
+  }
+
+  pickerCancel.addEventListener('click', closePicker);
+  picker.addEventListener('pointerdown', (e) => {
+    // click outside card closes
+    if (e.target === picker) closePicker();
+  });
+
+  pickerOk.addEventListener('click', () => {
+    sanitizeInputs();
+    const ms = partsToMs(draftMin, draftSec);
+    if (ms > 0){
+      durationMs = ms;
+      remainingMs = ms;
+      ended = false;
+      timer.classList.remove('ended');
+      stopBeeping();
+      running = false;
+      paused = false;
+      setPauseIcon();
+      render();
+    }
+    closePicker();
+  });
+
+  // open picker from setup / timer time buttons
+  setupTimeBtn.addEventListener('click', () => openPicker('setup'));
+  timeBoxBtn.addEventListener('click', (e) => { e.stopPropagation(); openPicker('timer'); });
 
   // ---- Start ----
   startBtn.addEventListener('click', () => {
-    const ms = parseMMSS(mmss.value);
-    if (ms == null || ms <= 0){
-      // fallback: keep previous duration, but normalize input to it
-      mmss.value = fmtMMSS(durationMs);
-    } else {
-      durationMs = ms;
-      remainingMs = ms;
+    if (durationMs <= 0){
+      durationMs = 150000;
+      remainingMs = durationMs;
     }
 
-    // navigation
     history.pushState({screen:'timer'}, '');
     showTimer();
 
@@ -506,18 +774,17 @@
     raf = requestAnimationFrame(tick);
   });
 
-  // ---- Touch anywhere to reset (including when ended) ----
+  // ---- Touch anywhere to reset ----
   timer.addEventListener('pointerdown', (e) => {
-    // ignore touches on top controls / input
     if (e.target === pauseBtn || e.target.closest('#topbar')) return;
-    if (editing) return;
+    if (picker.style.display === 'flex') return;
     resetAndRun();
   }, {passive:true});
 
   // ---- Pause / Play ----
   pauseBtn.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
-    if (editing) return;
+    if (picker.style.display === 'flex') return;
     pauseToggle();
   });
 
@@ -525,6 +792,7 @@
   history.replaceState({screen:'setup'}, '');
 
   window.addEventListener('popstate', () => {
+    closePicker();
     showSetup();
     history.replaceState({screen:'setup'}, '');
   });
@@ -532,9 +800,6 @@
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // init
-  // set defaults to 2:30
-  durationMs = parseMMSS(mmss.value) ?? 150000;
-  remainingMs = durationMs;
   setPauseIcon();
   render();
   showSetup();
