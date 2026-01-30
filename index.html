@@ -6,64 +6,14 @@
 <title>Časovač</title>
 <style>
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:#0b1220;color:#e8eefc}
+  html,body{margin:0;height:100%;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:#000;color:#e8eefc}
   button,input{font:inherit}
-
-  /* ===== SETUP ===== */
-  #setup{
-    height:100%;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    padding:20px;
-  }
-  .card{
-    background:#121a2c;
-    padding:22px;
-    border-radius:18px;
-    width:min(520px,100%);
-    box-shadow:0 10px 30px rgba(0,0,0,.4);
-  }
-  h1{margin:0 0 18px;font-size:28px}
-  label{display:block;margin-bottom:6px;color:#9fb0d6;font-weight:600}
-
-  .timePickBtn{
-    width:100%;
-    padding:14px;
-    border-radius:12px;
-    border:1px solid rgba(255,255,255,.2);
-    background:#0003;
-    color:white;
-    outline:none;
-    text-align:center;
-    font-weight:900;
-    letter-spacing:.6px;
-    cursor:pointer;
-  }
-
-  .btn{
-    width:100%;
-    margin-top:14px;
-    padding:14px;
-    border-radius:12px;
-    border:0;
-    background:#2a5cff;
-    color:white;
-    font-weight:800;
-    cursor:pointer;
-  }
-  .hint{
-    margin-top:12px;
-    color:#9fb0d6;
-    font-size:13px;
-    line-height:1.35;
-  }
 
   /* ===== TIMER ===== */
   #timer{
     position:fixed;
     inset:0;
-    display:none;
+    display:block;
     background:#000;
     user-select:none;
     -webkit-user-select:none;
@@ -75,7 +25,7 @@
     position:absolute;
     top:12px; left:12px; right:12px;
     display:flex;
-    align-items:center;
+    align-items:flex-start;
     gap:10px;
     z-index:10;
   }
@@ -100,23 +50,73 @@
   }
   .ctrlBtn.paused{ background:#2a5cff; border-color: rgba(255,255,255,.22); }
 
-  .timeBox{
+  /* Presets grid */
+  .presets{
+    flex:1 1 auto;
+    min-width:0;
+    display:grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap:10px;
+  }
+
+  .presetCol{
+    min-width:0;
     display:flex;
-    align-items:center;
-    justify-content:center;
-    padding:0 14px;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .timeBox{
     height:54px;
     border-radius:14px;
     border:1px solid rgba(255,255,255,.22);
     background:rgba(15,23,41,.55);
     color:#e8eefc;
-    font-weight:900;
-    letter-spacing:.5px;
+    font-weight:950;
+    letter-spacing:.6px;
     box-shadow:0 8px 20px rgba(0,0,0,.25);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-width:0;
   }
   .timeBox button{
     all:unset;
     cursor:pointer;
+    width:100%;
+    text-align:center;
+    white-space:nowrap;
+    padding:0 10px;
+  }
+
+  .selectBtn{
+    height:54px;
+    border-radius:14px;
+    border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.06);
+    color:#fff;
+    font-weight:950;
+    letter-spacing:.3px;
+    box-shadow:0 8px 20px rgba(0,0,0,.25);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    user-select:none;
+  }
+  .selectBtn.off{
+    opacity:.55;
+    background:rgba(255,255,255,.04);
+    border-color: rgba(255,255,255,.14);
+  }
+  .selectBtn.on{
+    background:rgba(34,197,94,.28);
+    border-color: rgba(34,197,94,.55);
+  }
+  .selectBtn:active{
+    transform: translateY(1px);
+    box-shadow:0 6px 16px rgba(0,0,0,.28);
   }
 
   #center{
@@ -217,11 +217,8 @@
     border-color: rgba(255,255,255,.15);
   }
 
-  .pickerBody{
-    padding:16px;
-  }
+  .pickerBody{ padding:16px; }
 
-  /* typing row (colon fixed) */
   .typeRow{
     display:flex;
     align-items:center;
@@ -252,7 +249,6 @@
     user-select:none;
   }
 
-  /* wheels */
   .wheels{
     display:grid;
     grid-template-columns: 1fr 40px 1fr;
@@ -273,9 +269,7 @@
     scrollbar-width:none;
   }
   .wheel::-webkit-scrollbar{width:0;height:0}
-  .wheelInner{
-    padding:84px 0; /* creates center line zone */
-  }
+  .wheelInner{ padding:84px 0; }
   .opt{
     height:48px;
     display:flex;
@@ -303,28 +297,26 @@
 </head>
 <body>
 
-<!-- SETUP -->
-<div id="setup">
-  <div class="card">
-    <h1>Časovač</h1>
-    <label>Čas (min:sec)</label>
-    <button class="timePickBtn" id="setupTimeBtn" type="button" aria-label="Nastavit čas">02:30</button>
-
-    <button class="btn" id="startBtn">Start</button>
-    <div class="hint">
-      Na časovači: dotek obrazovky <b>resetuje</b> odpočet od začátku. Po vypršení začne pípat; dotyk pípání zastaví a zresetuje.
-      Tlačítko <b>Zpět</b> vrátí na úvodní stránku.
-    </div>
-  </div>
-</div>
-
 <!-- TIMER -->
-<div id="timer" aria-hidden="true">
+<div id="timer" aria-hidden="false">
   <div id="topbar">
     <button id="pauseBtn" class="ctrlBtn" type="button" aria-label="Pauza / Play">⏸</button>
 
-    <div class="timeBox" id="timeBox" title="Klikni pro změnu času">
-      <button id="timeBoxBtn" type="button" aria-label="Změnit čas">02:30</button>
+    <div class="presets" aria-label="3 počáteční časy">
+      <div class="presetCol">
+        <div class="timeBox"><button id="timeBtn0" type="button" aria-label="Čas 1">02:30</button></div>
+        <button id="selBtn0" class="selectBtn on" type="button" aria-label="Vybrat čas 1">Vybráno</button>
+      </div>
+
+      <div class="presetCol">
+        <div class="timeBox"><button id="timeBtn1" type="button" aria-label="Čas 2">01:00</button></div>
+        <button id="selBtn1" class="selectBtn off" type="button" aria-label="Vybrat čas 2">Vybrat</button>
+      </div>
+
+      <div class="presetCol">
+        <div class="timeBox"><button id="timeBtn2" type="button" aria-label="Čas 3">00:30</button></div>
+        <button id="selBtn2" class="selectBtn off" type="button" aria-label="Vybrat čas 3">Vybrat</button>
+      </div>
     </div>
   </div>
 
@@ -341,14 +333,14 @@
     </div>
   </div>
 
-  <div class="subNote">Dotyk kdekoliv: reset odpočtu • ⏸ pauza / ▶ pokračovat • Klik na čas nahoře: změna</div>
+  <div class="subNote">Dotyk kdekoliv: reset odpočtu • ⏸ pauza / ▶ pokračovat • Klik na libovolný čas nahoře: úprava</div>
 </div>
 
 <!-- TIME PICKER MODAL -->
 <div id="picker" role="dialog" aria-modal="true" aria-hidden="true">
   <div class="pickerCard">
     <div class="pickerHead">
-      <div class="pickerTitle">Nastavit čas</div>
+      <div class="pickerTitle" id="pickerTitle">Nastavit čas</div>
       <div class="pickerActions">
         <button class="pBtn" id="pickerCancel" type="button">Zrušit</button>
         <button class="pBtn ok" id="pickerOk" type="button">OK</button>
@@ -356,14 +348,13 @@
     </div>
 
     <div class="pickerBody">
-      <!-- typing: colon is fixed element -->
       <div class="typeRow" aria-label="Zadat čas">
         <input id="pickMin" class="numIn" type="number" min="0" max="999" step="1" inputmode="numeric" placeholder="min">
         <div class="colonFixed">:</div>
         <input id="pickSec" class="numIn" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="sec">
       </div>
 
-      <div class="wheels" aria-hidden="false">
+      <div class="wheels">
         <div class="wheel" id="wheelMin"><div class="wheelInner" id="wheelMinInner"></div></div>
         <div class="colonFixed" style="opacity:.75">:</div>
         <div class="wheel" id="wheelSec"><div class="wheelInner" id="wheelSecInner"></div></div>
@@ -379,16 +370,23 @@
 
 <script>
 (() => {
-  const setup = document.getElementById('setup');
   const timer = document.getElementById('timer');
 
-  const setupTimeBtn = document.getElementById('setupTimeBtn');
-  const startBtn = document.getElementById('startBtn');
-
   const pauseBtn = document.getElementById('pauseBtn');
-  const timeBoxBtn = document.getElementById('timeBoxBtn');
   const timeText = document.getElementById('timeText');
   const progressCircle = document.getElementById('progressCircle');
+
+  // preset buttons
+  const timeBtns = [
+    document.getElementById('timeBtn0'),
+    document.getElementById('timeBtn1'),
+    document.getElementById('timeBtn2'),
+  ];
+  const selBtns = [
+    document.getElementById('selBtn0'),
+    document.getElementById('selBtn1'),
+    document.getElementById('selBtn2'),
+  ];
 
   // picker
   const picker = document.getElementById('picker');
@@ -400,31 +398,13 @@
   const wheelSec = document.getElementById('wheelSec');
   const wheelMinInner = document.getElementById('wheelMinInner');
   const wheelSecInner = document.getElementById('wheelSecInner');
+  const pickerTitle = document.getElementById('pickerTitle');
 
   // ring geometry
   const R = 84;
   const C = 2 * Math.PI * R;
   progressCircle.style.strokeDasharray = String(C);
   progressCircle.style.strokeDashoffset = String(C);
-
-  let durationMs = 150000; // default 2:30
-  let remainingMs = durationMs;
-
-  let running = false;
-  let paused = false;
-  let ended = false;
-
-  let lastTs = 0;
-  let raf = 0;
-
-  // beep
-  let audioCtx = null;
-  let beepTimer = null;
-
-  // picker state
-  let pickerOpenFor = 'setup'; // 'setup' | 'timer'
-  let draftMin = 2;
-  let draftSec = 30;
 
   function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
 
@@ -447,25 +427,28 @@
     return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
   }
 
-  function render(){
-    timeText.textContent = fmtMMSS(remainingMs);
-    timeBoxBtn.textContent = fmtMMSS(durationMs);
-    setupTimeBtn.textContent = fmtMMSS(durationMs);
+  // ---- presets ----
+  let presetsMs = [150000, 60000, 30000];
+  let activePreset = 0;
 
-    const progress = durationMs > 0 ? clamp((durationMs - remainingMs) / durationMs, 0, 1) : 1;
-    const dashoffset = C * (1 - progress);
-    progressCircle.style.strokeDashoffset = String(dashoffset);
-  }
+  let durationMs = presetsMs[activePreset];
+  let remainingMs = durationMs;
 
-  function setPauseIcon(){
-    if (paused){
-      pauseBtn.textContent = '▶';
-      pauseBtn.classList.add('paused');
-    } else {
-      pauseBtn.textContent = '⏸';
-      pauseBtn.classList.remove('paused');
-    }
-  }
+  // runtime state
+  let running = true;     // rovnou běží po otevření
+  let paused = false;
+  let ended = false;
+  let lastTs = performance.now();
+  let raf = 0;
+
+  // beep
+  let audioCtx = null;
+  let beepTimer = null;
+
+  // picker state
+  let editIndex = 0;
+  let draftMin = 0;
+  let draftSec = 0;
 
   function ensureAudio(){
     if (!audioCtx){
@@ -504,6 +487,34 @@
     }
   }
 
+  function renderPresets(){
+    for (let i=0;i<3;i++){
+      timeBtns[i].textContent = fmtMMSS(presetsMs[i]);
+      const on = (i === activePreset);
+      selBtns[i].classList.toggle('on', on);
+      selBtns[i].classList.toggle('off', !on);
+      selBtns[i].textContent = on ? 'Vybráno' : 'Vybrat';
+    }
+  }
+
+  function render(){
+    timeText.textContent = fmtMMSS(remainingMs);
+
+    const progress = durationMs > 0 ? clamp((durationMs - remainingMs) / durationMs, 0, 1) : 1;
+    const dashoffset = C * (1 - progress);
+    progressCircle.style.strokeDashoffset = String(dashoffset);
+  }
+
+  function setPauseIcon(){
+    if (paused){
+      pauseBtn.textContent = '▶';
+      pauseBtn.classList.add('paused');
+    } else {
+      pauseBtn.textContent = '⏸';
+      pauseBtn.classList.remove('paused');
+    }
+  }
+
   function endTimer(){
     ended = true;
     running = false;
@@ -529,10 +540,6 @@
 
   function pauseToggle(){
     if (ended) return;
-    if (!running && !paused){
-      resetAndRun();
-      return;
-    }
     paused = !paused;
     if (!paused){
       running = true;
@@ -541,6 +548,13 @@
       running = false;
     }
     setPauseIcon();
+  }
+
+  function selectPreset(i){
+    activePreset = i;
+    durationMs = presetsMs[activePreset];
+    resetAndRun();         // přepnutí = začne odpočítávat ten čas nad ním (od začátku)
+    renderPresets();
   }
 
   function tick(ts){
@@ -568,29 +582,7 @@
     raf = requestAnimationFrame(tick);
   }
 
-  function showSetup(){
-    cancelAnimationFrame(raf);
-    stopBeeping();
-
-    timer.style.display = 'none';
-    timer.setAttribute('aria-hidden','true');
-    setup.style.display = 'flex';
-
-    running = false;
-    paused = false;
-    ended = false;
-    timer.classList.remove('ended');
-    setPauseIcon();
-    render();
-  }
-
-  function showTimer(){
-    setup.style.display = 'none';
-    timer.style.display = 'block';
-    timer.setAttribute('aria-hidden','false');
-  }
-
-  // ====== Wheel picker helpers ======
+  // ====== Wheels ======
   function buildWheel(innerEl, count, pad2){
     innerEl.innerHTML = '';
     for (let i=0;i<count;i++){
@@ -601,16 +593,14 @@
       innerEl.appendChild(d);
     }
   }
-
-  buildWheel(wheelMinInner, 1000, false); // minutes 0..999
-  buildWheel(wheelSecInner, 60, true);    // seconds 0..59
+  buildWheel(wheelMinInner, 1000, false);
+  buildWheel(wheelSecInner, 60, true);
 
   function wheelScrollToValue(wheelEl, value){
     const opts = wheelEl.querySelectorAll('.opt');
     value = clamp(value, 0, opts.length-1);
     const opt = opts[value];
     if (!opt) return;
-    // center line is around middle of wheel: scroll to align opt center
     const wheelRect = wheelEl.getBoundingClientRect();
     const optRect = opt.getBoundingClientRect();
     const delta = (optRect.top + optRect.height/2) - (wheelRect.top + wheelRect.height/2);
@@ -657,7 +647,6 @@
   function syncWheelsFromDraft(){
     wheelScrollToValue(wheelMin, draftMin);
     wheelScrollToValue(wheelSec, draftSec);
-    // after scroll settle, mark active
     requestAnimationFrame(() => { markActive(wheelMin); markActive(wheelSec); });
   }
 
@@ -679,7 +668,6 @@
   wheelMin.addEventListener('scroll', () => onWheelScroll('min'), {passive:true});
   wheelSec.addEventListener('scroll', () => onWheelScroll('sec'), {passive:true});
 
-  // typing -> update wheels (colon is outside, so it cannot be deleted)
   function sanitizeInputs(){
     let m = Math.max(0, Math.floor(Number(pickMin.value || 0)));
     let s = Math.floor(Number(pickSec.value || 0));
@@ -694,24 +682,21 @@
   pickMin.addEventListener('input', sanitizeInputs);
   pickSec.addEventListener('input', sanitizeInputs);
   pickSec.addEventListener('blur', () => {
-    // pad to 2 digits on blur
     pickSec.value = String(clamp(Math.floor(Number(pickSec.value || 0)),0,59)).padStart(2,'0');
   });
 
-  // open/close picker
-  function openPicker(forWhere){
-    pickerOpenFor = forWhere;
-    const {m,s} = msToParts(durationMs);
+  function openPickerForIndex(i){
+    editIndex = i;
+    pickerTitle.textContent = `Nastavit čas ${i+1}`;
+    const {m,s} = msToParts(presetsMs[i]);
     draftMin = m;
     draftSec = s;
-
     pickMin.value = String(draftMin);
     pickSec.value = String(draftSec).padStart(2,'0');
 
     picker.style.display = 'flex';
     picker.setAttribute('aria-hidden','false');
 
-    // ensure wheels are positioned
     requestAnimationFrame(() => {
       syncWheelsFromDraft();
       markActive(wheelMin);
@@ -725,84 +710,71 @@
   }
 
   pickerCancel.addEventListener('click', closePicker);
-  picker.addEventListener('pointerdown', (e) => {
-    // click outside card closes
-    if (e.target === picker) closePicker();
-  });
+  picker.addEventListener('pointerdown', (e) => { if (e.target === picker) closePicker(); });
 
   pickerOk.addEventListener('click', () => {
     sanitizeInputs();
     const ms = partsToMs(draftMin, draftSec);
     if (ms > 0){
-      durationMs = ms;
-      remainingMs = ms;
-      ended = false;
-      timer.classList.remove('ended');
-      stopBeeping();
-      running = false;
-      paused = false;
-      setPauseIcon();
-      render();
+      presetsMs[editIndex] = ms;
+      // pokud upravuju zrovna aktivní preset, upravím i běžící odpočet (reset na nový čas)
+      if (editIndex === activePreset){
+        durationMs = presetsMs[activePreset];
+        resetAndRun();
+      }
+      renderPresets();
     }
     closePicker();
   });
 
-  // open picker from setup / timer time buttons
-  setupTimeBtn.addEventListener('click', () => openPicker('setup'));
-  timeBoxBtn.addEventListener('click', (e) => { e.stopPropagation(); openPicker('timer'); });
-
-  // ---- Start ----
-  startBtn.addEventListener('click', () => {
-    if (durationMs <= 0){
-      durationMs = 150000;
-      remainingMs = durationMs;
-    }
-
-    history.pushState({screen:'timer'}, '');
-    showTimer();
-
-    stopBeeping();
-    timer.classList.remove('ended');
-    ended = false;
-    paused = false;
-    running = true;
-    lastTs = performance.now();
-    setPauseIcon();
-    render();
-
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(tick);
+  // click on any time -> edit
+  timeBtns.forEach((btn, i) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openPickerForIndex(i);
+    });
   });
 
-  // ---- Touch anywhere to reset ----
+  // select buttons
+  selBtns.forEach((btn, i) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectPreset(i);
+    });
+  });
+
+  // touch anywhere to reset
   timer.addEventListener('pointerdown', (e) => {
     if (e.target === pauseBtn || e.target.closest('#topbar')) return;
     if (picker.style.display === 'flex') return;
     resetAndRun();
   }, {passive:true});
 
-  // ---- Pause / Play ----
+  // pause/play
   pauseBtn.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     if (picker.style.display === 'flex') return;
     pauseToggle();
   });
 
-  // ---- Back button behavior ----
-  history.replaceState({screen:'setup'}, '');
-
-  window.addEventListener('popstate', () => {
-    closePicker();
-    showSetup();
-    history.replaceState({screen:'setup'}, '');
-  });
-
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // init
+  presetsMs = [150000, 60000, 30000];
+  activePreset = 0;
+  durationMs = presetsMs[activePreset];
+  remainingMs = durationMs;
+
   setPauseIcon();
+  renderPresets();
   render();
-  showSetup();
+
+  // auto start
+  running = true;
+  paused = false;
+  ended = false;
+  lastTs = performance.now();
+  raf = requestAnimationFrame(tick);
 })();
 </script>
 
