@@ -49,6 +49,23 @@
     flex:0 0 auto;
   }
   .ctrlBtn.paused{ background:#2a5cff; border-color: rgba(255,255,255,.22); }
+  .downloadHtmlBtn{
+    position:absolute;
+    right:12px;
+    top:130px;
+    z-index:11;
+    border:1px solid rgba(255,255,255,.22);
+    background:rgba(15,23,41,.72);
+    color:rgba(255,255,255,.86);
+    border-radius:12px;
+    padding:8px 11px;
+    font-size:12px;
+    font-weight:800;
+    cursor:pointer;
+    box-shadow:0 8px 20px rgba(0,0,0,.24);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+  }
 
   /* Presets grid */
   .presets{
@@ -319,6 +336,8 @@
       </div>
     </div>
   </div>
+  <!-- bernio-download-html -->
+  <button id="downloadHtmlBtn" class="downloadHtmlBtn" type="button" title="Stáhnout tuto aplikaci jako samostatný HTML soubor">⬇️ Stáhnout HTML</button>
 
   <div id="center">
     <div class="ringWrap">
@@ -375,6 +394,7 @@
   const pauseBtn = document.getElementById('pauseBtn');
   const timeText = document.getElementById('timeText');
   const progressCircle = document.getElementById('progressCircle');
+  const downloadHtmlBtn = document.getElementById('downloadHtmlBtn');
 
   // preset buttons
   const timeBtns = [
@@ -741,6 +761,25 @@
       e.stopPropagation();
       selectPreset(i);
     });
+  });
+
+  function downloadCurrentHtml(){
+    const html = '<!doctype html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([html], {type:'text/html;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'casovac.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
+  downloadHtmlBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+  downloadHtmlBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    downloadCurrentHtml();
   });
 
   // touch anywhere to reset
